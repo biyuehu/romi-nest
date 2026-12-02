@@ -8,7 +8,7 @@ pub struct Model {
   #[sea_orm(unique)]
   pub ip: String,
   pub reason: Option<String>,
-  pub created: i64,
+  pub created: u32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

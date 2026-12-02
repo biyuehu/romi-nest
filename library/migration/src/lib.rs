@@ -2,6 +2,7 @@ pub use sea_orm_migration::prelude::*;
 
 mod m20260730_add_fulltext_index;
 mod m20260819_add_ip_blacklist;
+mod m20261202_unify_ip_blacklist_created;
 
 pub struct Migrator;
 
@@ -11,6 +12,7 @@ impl MigratorTrait for Migrator {
     vec![
       Box::new(crate::m20260730_add_fulltext_index::Migration),
       Box::new(crate::m20260819_add_ip_blacklist::Migration),
+      Box::new(crate::m20261202_unify_ip_blacklist_created::Migration),
     ]
   }
 }

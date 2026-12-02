@@ -204,7 +204,16 @@ pub async fn list_logs() -> Result<Vec<ResLogFile>> {
 pub async fn read_log(name: &str) -> Result<Vec<ResLogEntry>> {
   let path = std::path::Path::new("logs").join(name);
   let content = tokio::fs::read_to_string(&path).await.context("Failed to read log file")?;
-  Ok(content.lines().filter_map(|line| serde_json::from_str::<ResLogEntry>(line).ok()).collect())
+  Ok(
+    content
+      .lines()
+      .filter_map(|line| serde_json::from_str::<ResLogEntry>(line).ok())
+      .map(|mut entry| {
+        entry.time /= 1000;
+        entry
+      })
+      .collect(),
+  )
 }
 
 pub async fn list_ip_blacklist(db: &DatabaseConnection) -> Result<Vec<ResIpBlacklistItem>> {
@@ -216,12 +225,7 @@ pub async fn list_ip_blacklist(db: &DatabaseConnection) -> Result<Vec<ResIpBlack
   Ok(
     items
       .into_iter()
-      .map(|m| ResIpBlacklistItem {
-        id: m.id,
-        ip: m.ip,
-        reason: m.reason,
-        created: m.created as u32,
-      })
+      .map(|m| ResIpBlacklistItem { id: m.id, ip: m.ip, reason: m.reason, created: m.created })
       .collect(),
   )
 }
@@ -234,7 +238,7 @@ pub async fn add_ip_blacklist(
   let model = romi_ip_blacklist::ActiveModel {
     ip: ActiveValue::Set(ip),
     reason: ActiveValue::Set(reason),
-    created: ActiveValue::Set(chrono::Local::now().timestamp()),
+    created: ActiveValue::Set(crate::tools::time::get_timestamp()),
     ..Default::default()
   };
   romi_ip_blacklist::Entity::insert(model).exec(db).await.context("Failed to add IP blacklist")?;

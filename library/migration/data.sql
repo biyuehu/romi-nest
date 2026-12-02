@@ -185,7 +185,7 @@ CREATE TABLE `romi_ip_blacklist` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `ip` varchar(45) NOT NULL,
   `reason` text,
-  `created` bigint NOT NULL,
+  `created` int(10) unsigned NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_ip` (`ip`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

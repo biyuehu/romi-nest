@@ -232,6 +232,7 @@ pub struct ResLogFile {
 #[derive(Clone, Serialize, Deserialize, TS, Debug)]
 #[ts(export, export_to = "../client/output.ts")]
 pub struct ResLogEntry {
+  /// Legacy: log files on disk store millisecond timestamps; normalized to Unix seconds in DTO.
   #[ts(type = "number")]
   pub time: i64,
   pub level: String,

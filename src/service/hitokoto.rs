@@ -156,6 +156,6 @@ fn to_res(model: romi_hitokotos::Model) -> ResHitokotoData {
     r#type: model.r#type,
     likes: model.likes,
     public: model.public == "1",
-    created: model.created.timestamp_millis() as u64,
+    created: model.created.timestamp() as u64,
   }
 }

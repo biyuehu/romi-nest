@@ -67,7 +67,7 @@ export class AdminSecurityComponent implements OnInit {
   }
 
   public formatTime(time: number) {
-    return new Date(time).toLocaleString('zh-CN', {
+    return new Date(time * 1000).toLocaleString('zh-CN', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

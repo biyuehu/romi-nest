@@ -29,6 +29,7 @@ pub struct ResHitokotoData {
   pub r#type: u8,
   pub likes: u32,
   pub public: bool,
+  /// Legacy: backed by a DATETIME column in DB; normalized to Unix seconds in DTO.
   #[ts(type = "number")]
   pub created: u64,
 }
