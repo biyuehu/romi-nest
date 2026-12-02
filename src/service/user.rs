@@ -14,6 +14,7 @@ use crate::models::user::{
   ReqLoginData, ReqProfileData, ReqRegisterData, ReqUserData, ResLoginData, ResUserData,
 };
 use crate::service::email::send_email;
+use crate::tools::password::{hash_password, is_hashed, verify_password};
 use crate::tools::random::generate_random_password;
 use roga::*;
 
@@ -53,8 +54,13 @@ pub async fn login(
     .context("Failed to fetch user")?
     .ok_or(UserError::InvalidCredentials)?;
 
-  (user.password == credentials.password).then_some(()).ok_or(UserError::InvalidCredentials)?;
+  verify_password(&credentials.password, &user.password)
+    .then_some(())
+    .ok_or(UserError::InvalidCredentials)?;
   (user.is_deleted == "0").then_some(()).ok_or(UserError::UserDeleted)?;
+
+  let upgraded_hash =
+    (!is_hashed(&user.password)).then(|| hash_password(&credentials.password).ok()).flatten();
 
   let claims = AuthUser {
     id: user.uid,
@@ -77,6 +83,9 @@ pub async fn login(
       active.last_login = ActiveValue::Set(
         SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() as u32,
       );
+      if let Some(hash) = upgraded_hash {
+        active.password = ActiveValue::Set(hash);
+      }
       let _ = active.update(&db_clone).await;
     }
   });
@@ -139,14 +148,14 @@ pub async fn create(db: &DatabaseConnection, data: ReqUserData) -> Result<romi_u
 
   (!exists).then_some(()).ok_or(UserError::UsernameOrEmailTaken)?;
 
-  let salt = "random_salt";
+  let hashed_password = hash_password(&data.password)?;
   let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() as u32;
 
   let active = romi_users::ActiveModel {
     uid: ActiveValue::not_set(),
     username: ActiveValue::set(data.username),
-    password: ActiveValue::set(data.password),
-    salt: ActiveValue::set(salt.to_string()),
+    password: ActiveValue::set(hashed_password),
+    salt: ActiveValue::set(String::new()),
     email: ActiveValue::set(data.email),
     created: ActiveValue::set(now),
     last_login: ActiveValue::set(0),
@@ -188,14 +197,14 @@ pub async fn register(
   (!email_exists).then_some(()).ok_or(UserError::EmailTaken)?;
 
   let password = generate_random_password(12);
-  let salt = "random_salt";
+  let hashed_password = hash_password(&password)?;
   let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() as u32;
 
   let active = romi_users::ActiveModel {
     uid: ActiveValue::not_set(),
     username: ActiveValue::set(payload.username.clone()),
-    password: ActiveValue::set(password.clone()),
-    salt: ActiveValue::set(salt.to_string()),
+    password: ActiveValue::set(hashed_password),
+    salt: ActiveValue::set(String::new()),
     email: ActiveValue::set(payload.email.clone()),
     created: ActiveValue::set(now),
     last_login: ActiveValue::set(0),
@@ -242,12 +251,13 @@ pub async fn update_profile(
 
   (model.is_deleted != "1").then_some(()).ok_or(UserError::UserDeleted)?;
 
-  if payload.old_password != model.password {
+  if !verify_password(&payload.old_password, &model.password) {
     l_error!(logger, "Invalid old password for user {}", user_id);
     return Err(UserError::InvalidOldPassword.into());
   }
 
   let uid = model.uid;
+  let was_plaintext = !is_hashed(&model.password);
   let mut active = model.into_active_model();
 
   if let Some(username) = &payload.username {
@@ -272,7 +282,9 @@ pub async fn update_profile(
 
   if let Some(new_password) = payload.new_password {
     (new_password.len() >= 6).then_some(()).ok_or(UserError::PasswordTooShort)?;
-    active.password = ActiveValue::Set(new_password);
+    active.password = ActiveValue::Set(hash_password(&new_password)?);
+  } else if was_plaintext {
+    active.password = ActiveValue::Set(hash_password(&payload.old_password)?);
   }
 
   active.update(db).await.context("Failed to update profile")?;
@@ -290,7 +302,7 @@ pub async fn update(db: &DatabaseConnection, id: u32, data: ReqUserData) -> Resu
   let mut active = model.into_active_model();
   active.username = ActiveValue::set(data.username);
   if !data.password.is_empty() {
-    active.password = ActiveValue::set(data.password);
+    active.password = ActiveValue::set(hash_password(&data.password)?);
   }
   active.email = ActiveValue::set(data.email);
   active.url = ActiveValue::set(data.url);

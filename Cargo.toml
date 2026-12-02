@@ -58,3 +58,4 @@ craftping = { version = "0.7", default-features = false, features = [
     "async-tokio",
 ] }
 governor = "0.6"
+argon2 = "0.5"
