@@ -4,10 +4,11 @@ use axum::{
   response::IntoResponse,
 };
 use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
+use sea_orm::EntityTrait;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::app::RomiState;
+use crate::{app::RomiState, entity::romi_users};
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 pub enum AccessLevel {
@@ -55,7 +56,7 @@ impl FromRequestParts<RomiState> for Access {
     parts: &mut Parts,
     state: &RomiState,
   ) -> Result<Self, Self::Rejection> {
-    let State(RomiState { secret, .. }) = State::from_request_parts(parts, state)
+    let State(RomiState { conn, secret, .. }) = State::from_request_parts(parts, state)
       .await
       .map_err(|_| ApiError(StatusCode::INTERNAL_SERVER_ERROR, "state missing".into()))?;
 
@@ -73,11 +74,18 @@ impl FromRequestParts<RomiState> for Access {
         &Validation::new(Algorithm::HS256),
       ) {
         Ok(data) => {
-          let claims = data.claims;
-          Ok(Self {
-            user: Some(claims.clone()),
-            level: if claims.is_admin { AccessLevel::Admin } else { AccessLevel::User },
-          })
+          let mut claims = data.claims;
+          match romi_users::Entity::find_by_id(claims.id).one(&conn).await {
+            Ok(Some(user)) if user.is_deleted == "0" => {
+              claims.status = 0;
+              claims.is_admin = user.is_admin == "1";
+              Ok(Self {
+                level: if claims.is_admin { AccessLevel::Admin } else { AccessLevel::User },
+                user: Some(claims),
+              })
+            }
+            _ => Ok(Self::default()),
+          }
         }
         Err(_) => Ok(Self::default()),
       }

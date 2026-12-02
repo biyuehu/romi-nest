@@ -54,6 +54,7 @@ pub async fn login(
     .ok_or(UserError::InvalidCredentials)?;
 
   (user.password == credentials.password).then_some(()).ok_or(UserError::InvalidCredentials)?;
+  (user.is_deleted == "0").then_some(()).ok_or(UserError::UserDeleted)?;
 
   let claims = AuthUser {
     id: user.uid,

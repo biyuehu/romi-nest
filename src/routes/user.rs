@@ -37,6 +37,10 @@ async fn login(
       l_warn!(logger, "Invalid login attempt: {}", e);
       Err(ApiError::unauthorized("Invalid credentials"))
     }
+    Err(e) if matches!(e.downcast_ref::<UserError>(), Some(UserError::UserDeleted)) => {
+      l_warn!(logger, "Disabled user login attempt: {}", e);
+      Err(ApiError::forbidden("User is disabled"))
+    }
     Err(e) => {
       l_error!(logger, "Login failed: {:#}", e);
       Err(ApiError::internal("Login failed"))
