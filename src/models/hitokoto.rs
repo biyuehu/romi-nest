@@ -29,5 +29,6 @@ pub struct ResHitokotoData {
   pub r#type: u8,
   pub likes: u32,
   pub public: bool,
+  #[ts(type = "number")]
   pub created: u64,
 }

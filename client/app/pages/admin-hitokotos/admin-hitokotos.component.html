@@ -125,7 +125,7 @@
             </span>
             <r-tag size="sm" type="error">{{ hitokoto.likes }}</r-tag>
           </div>
-          <p class="text-text-sub">{{ Number(hitokoto.created) | date :'yyyy-MM-dd HH:mm:ss' }}</p>
+          <p class="text-text-sub">{{ hitokoto.created | date :'yyyy-MM-dd HH:mm:ss' }}</p>
         </div>
         <div class="flex items-center gap-2">
           <r-button (click)="startEdit(hitokoto)" type="primary">编辑</r-button>

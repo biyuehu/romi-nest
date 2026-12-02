@@ -63,7 +63,7 @@ pub async fn login(
     exp: (SystemTime::now() + Duration::from_secs(60 * 60 * 24 * 12))
       .duration_since(SystemTime::UNIX_EPOCH)
       .unwrap()
-      .as_secs(),
+      .as_secs() as u32,
     is_admin: user.is_admin == "1",
     status: user.is_deleted.parse().unwrap_or(1),
   };

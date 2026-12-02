@@ -66,8 +66,8 @@ export class AdminSecurityComponent implements OnInit {
     return this.entries.filter((entry) => entry.msg.toLowerCase().includes(q) || entry.level.toLowerCase().includes(q))
   }
 
-  public formatTime(time: bigint | number) {
-    return new Date(Number(time)).toLocaleString('zh-CN', {
+  public formatTime(time: number) {
+    return new Date(time).toLocaleString('zh-CN', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

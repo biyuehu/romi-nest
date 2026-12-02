@@ -24,7 +24,7 @@ pub struct AuthUser {
   pub url: Option<String>,
   pub created: u32,
   pub is_admin: bool,
-  pub exp: u64,
+  pub exp: u32,
   pub status: u8,
 }
 #[derive(Debug, Clone)]

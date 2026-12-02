@@ -14,7 +14,7 @@ pub struct ReqMetaData {
 pub struct ResMetaData {
   pub mid: u32,
   pub name: String,
-  pub count: u64,
+  pub count: u32,
   #[serde(rename = "isCategory")]
   pub is_category: bool,
 }

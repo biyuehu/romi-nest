@@ -79,21 +79,21 @@ pub struct ResSmtpSettings {
 #[ts(export, export_to = "../client/output.ts")]
 pub struct ResDashboardData {
   #[serde(rename = "postsCount")]
-  pub posts_count: u64,
+  pub posts_count: u32,
   #[serde(rename = "categoriesCount")]
-  pub categories_count: u64,
+  pub categories_count: u32,
   #[serde(rename = "tagsCount")]
-  pub tags_count: u64,
+  pub tags_count: u32,
   #[serde(rename = "commentsCount")]
-  pub comments_count: u64,
+  pub comments_count: u32,
   #[serde(rename = "usersCount")]
-  pub users_count: u64,
+  pub users_count: u32,
   #[serde(rename = "hitokotosCount")]
-  pub hitokotos_count: u64,
+  pub hitokotos_count: u32,
   #[serde(rename = "newsCount")]
-  pub news_count: u64,
+  pub news_count: u32,
   #[serde(rename = "seimgsCount")]
-  pub seimgs_count: u64,
+  pub seimgs_count: u32,
   pub version: String,
   #[serde(rename = "osInfo")]
   pub os_info: String,
@@ -224,13 +224,15 @@ pub struct ReqContactForm {
 #[ts(export, export_to = "../client/output.ts")]
 pub struct ResLogFile {
   pub name: String,
+  #[ts(type = "number")]
   pub size: u64,
-  pub modified: i64,
+  pub modified: u32,
 }
 
 #[derive(Clone, Serialize, Deserialize, TS, Debug)]
 #[ts(export, export_to = "../client/output.ts")]
 pub struct ResLogEntry {
+  #[ts(type = "number")]
   pub time: i64,
   pub level: String,
   pub pid: u32,
@@ -244,7 +246,7 @@ pub struct ResIpBlacklistItem {
   pub id: u32,
   pub ip: String,
   pub reason: Option<String>,
-  pub created: i64,
+  pub created: u32,
 }
 
 #[derive(Clone, Serialize, Deserialize, TS, Debug)]

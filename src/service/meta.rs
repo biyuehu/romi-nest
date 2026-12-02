@@ -65,7 +65,12 @@ pub async fn get(db: &DatabaseConnection, id: u32) -> Result<ResMetaData> {
     .await
     .context("Failed to count relationships")?;
 
-  Ok(ResMetaData { mid: meta.mid, name: meta.name, count, is_category: meta.is_category == "1" })
+  Ok(ResMetaData {
+    mid: meta.mid,
+    name: meta.name,
+    count: count as u32,
+    is_category: meta.is_category == "1",
+  })
 }
 
 pub async fn create(db: &DatabaseConnection, data: ReqMetaData) -> Result<romi_metas::Model> {

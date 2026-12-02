@@ -47,14 +47,14 @@ pub async fn get_dashboard(db: &DatabaseConnection) -> Result<ResDashboardData> 
   .context("Failed to fetch dashboard counts")?;
 
   Ok(ResDashboardData {
-    posts_count,
-    categories_count,
-    tags_count,
-    comments_count: comments_count_1 + comments_count_2,
-    users_count,
-    hitokotos_count,
-    seimgs_count,
-    news_count,
+    posts_count: posts_count as u32,
+    categories_count: categories_count as u32,
+    tags_count: tags_count as u32,
+    comments_count: (comments_count_1 + comments_count_2) as u32,
+    users_count: users_count as u32,
+    hitokotos_count: hitokotos_count as u32,
+    seimgs_count: seimgs_count as u32,
+    news_count: news_count as u32,
     version: env!("CARGO_PKG_VERSION").into(),
     os_info: {
       let info = os_info::get();
@@ -193,7 +193,7 @@ pub async fn list_logs() -> Result<Vec<ResLogFile>> {
         .modified()
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-        .map(|d| d.as_secs() as i64)
+        .map(|d| d.as_secs() as u32)
         .unwrap_or_default(),
     });
   }
@@ -216,7 +216,12 @@ pub async fn list_ip_blacklist(db: &DatabaseConnection) -> Result<Vec<ResIpBlack
   Ok(
     items
       .into_iter()
-      .map(|m| ResIpBlacklistItem { id: m.id, ip: m.ip, reason: m.reason, created: m.created })
+      .map(|m| ResIpBlacklistItem {
+        id: m.id,
+        ip: m.ip,
+        reason: m.reason,
+        created: m.created as u32,
+      })
       .collect(),
   )
 }
