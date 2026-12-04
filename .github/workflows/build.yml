@@ -124,3 +124,86 @@ jobs:
         with:
           name: romichan-dataset
           path: data/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Check deploy configuration
+        id: check
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_KEY" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "Deploy secrets not configured, skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download server artifact
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ubuntu-latest-romichan-server
+          path: _deploy
+
+      - name: Download client artifact
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: romichan-client
+          path: _deploy/dist
+
+      - name: Package deploy archive
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          chmod +x _deploy/romichan
+          tar -czf deploy.tar.gz -C _deploy romichan dist
+
+      - name: Upload and replace on server
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_RESTART_CMD: ${{ secrets.DEPLOY_RESTART_CMD }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f ~/.ssh/deploy_key deploy.tar.gz' EXIT
+          PORT="${DEPLOY_PORT:-22}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          scp -i ~/.ssh/deploy_key -P "$PORT" -o StrictHostKeyChecking=accept-new \
+            deploy.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/romichan-deploy.tar.gz"
+
+          ESCAPED_PATH=$(printf '%q' "$DEPLOY_PATH")
+          ESCAPED_RESTART=$(printf '%q' "${DEPLOY_RESTART_CMD:-}")
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o StrictHostKeyChecking=accept-new \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "DEPLOY_PATH=$ESCAPED_PATH DEPLOY_RESTART_CMD=$ESCAPED_RESTART bash -s" << 'EOF'
+          set -euo pipefail
+          mkdir -p "$DEPLOY_PATH/.staging"
+          rm -rf "$DEPLOY_PATH/.staging"/*
+          tar -xzf /tmp/romichan-deploy.tar.gz -C "$DEPLOY_PATH/.staging"
+          rm -f /tmp/romichan-deploy.tar.gz
+          chmod +x "$DEPLOY_PATH/.staging/romichan"
+          mv -f "$DEPLOY_PATH/.staging/romichan" "$DEPLOY_PATH/romichan"
+          rm -rf "$DEPLOY_PATH/dist.old"
+          if [ -d "$DEPLOY_PATH/dist" ]; then
+            mv "$DEPLOY_PATH/dist" "$DEPLOY_PATH/dist.old"
+          fi
+          mv "$DEPLOY_PATH/.staging/dist" "$DEPLOY_PATH/dist"
+          rm -rf "$DEPLOY_PATH/dist.old" "$DEPLOY_PATH/.staging"
+          if [ -n "${DEPLOY_RESTART_CMD:-}" ]; then
+            eval "$DEPLOY_RESTART_CMD"
+          fi
+          EOF
